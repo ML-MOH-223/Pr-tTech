@@ -6,5 +6,11 @@
     <h1>{{ materiel.nom }}</h1>
     <p>Référence : {{ materiel.reference }}</p>
     <p>État : {{ include('materiel/_etat.html.twig', {etat: materiel.etat}) }}</p>
-    <a href="{{ path('materiel_index') }}">Retour à la liste</a>
+
+    <a class="btn btn-warning" href="{{ path('materiel_edit', {id: materiel.id}) }}">Modifier</a>
+    <form method="post" action="{{ path('materiel_delete', {id: materiel.id}) }}" class="d-inline" onsubmit="return confirm('Supprimer ce matériel ?')">
+        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ materiel.id) }}">
+        <button class="btn btn-danger">Supprimer</button>
+    </form>
+    <p class="mt-3"><a href="{{ path('materiel_index') }}">Retour à la liste</a></p>
 {% endblock %}

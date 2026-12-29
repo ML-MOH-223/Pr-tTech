@@ -17,12 +17,19 @@
             <div class="navbar-nav">
                 <a class="nav-link" href="{{ path('app_home') }}">Accueil</a>
                 <a class="nav-link" href="{{ path('materiel_index') }}">Matériels</a>
+                <a class="nav-link" href="{{ path('materiel_new') }}">Ajouter</a>
                 <a class="nav-link" href="{{ path('emprunt_retards') }}">Retards</a>
             </div>
         </div>
     </nav>
 
     <main class="container">
+        {% for type, messages in app.flashes %}
+            {% for message in messages %}
+                <div class="alert alert-{{ type }}">{{ message }}</div>
+            {% endfor %}
+        {% endfor %}
+
         {% block body %}{% endblock %}
     </main>
 </body>

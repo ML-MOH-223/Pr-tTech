@@ -4,6 +4,11 @@
 
 {% block body %}
     <h1>Liste du matériel</h1>
+        <p>
+        {% for compteur in compteurs %}
+            <span class="badge text-bg-secondary">{{ compteur.libelle }} : {{ compteur.total }}</span>
+        {% endfor %}
+    </p>
 
     <form method="get" action="{{ path('materiel_index') }}" class="row g-2 mb-3">
         <div class="col">

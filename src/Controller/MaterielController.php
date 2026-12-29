@@ -21,6 +21,7 @@ final class MaterielController extends AbstractController
         return $this->render('materiel/index.html.twig', [
             'materiels' => $repository->findByFiltres($categorie, $etat, $motCle),
             'categories' => $categories->findBy([], ['libelle' => 'ASC']),
+            'compteurs' => $categories->compterMateriels(), // la ligne ajoutée
             'categorie' => $categorie,
             'etat' => $etat,
             'motCle' => $motCle,

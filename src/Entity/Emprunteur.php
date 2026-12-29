@@ -35,4 +35,17 @@ class Emprunteur
 
     public function getEmail(): ?string { return $this->email; }
     public function setEmail(?string $email): static { $this->email = $email; return $this; }
+
+
+
+
+        #[ORM\OneToMany(targetEntity: Emprunt::class, mappedBy: 'emprunteur')]
+    private \Doctrine\Common\Collections\Collection $emprunts;
+
+    public function __construct()
+    {
+        $this->emprunts = new \Doctrine\Common\Collections\ArrayCollection();
+    }
+
+    public function getEmprunts(): \Doctrine\Common\Collections\Collection { return $this->emprunts; }
 }

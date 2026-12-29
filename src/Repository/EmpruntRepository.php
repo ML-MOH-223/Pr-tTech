@@ -40,4 +40,17 @@ class EmpruntRepository extends ServiceEntityRepository
 //            ->getOneOrNullResult()
 //        ;
 //    }
+
+
+
+    public function findRetards(): array
+    {
+        return $this->createQueryBuilder('e')
+            ->andWhere('e.dateRetour IS NULL')
+            ->andWhere('e.dateRetourPrevue < :aujourdhui')
+            ->setParameter('aujourdhui', new \DateTimeImmutable('today'), 'date_immutable')
+            ->orderBy('e.dateRetourPrevue', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

@@ -66,4 +66,14 @@ class Materiel
 
     public function getCategorie(): ?Categorie { return $this->categorie; }
     public function setCategorie(?Categorie $categorie): static { $this->categorie = $categorie; return $this; }
+
+        #[ORM\OneToMany(targetEntity: Emprunt::class, mappedBy: 'materiel')]
+    private \Doctrine\Common\Collections\Collection $emprunts;
+
+    public function __construct()
+    {
+        $this->emprunts = new \Doctrine\Common\Collections\ArrayCollection();
+    }
+
+    public function getEmprunts(): \Doctrine\Common\Collections\Collection { return $this->emprunts; }
 }

@@ -1,36 +1,36 @@
 <?php
 
-namespace App\Controller;
+namespace App\Entity;
 
-use App\Entity\Categorie;
-use App\Form\CategorieType;
 use App\Repository\CategorieRepository;
-use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Attribute\Route;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
-final class CategorieController extends AbstractController
+#[ORM\Entity(repositoryClass: CategorieRepository::class)]
+class Categorie
 {
-    #[Route('/categories', name: 'categorie_index')]
-    public function index(Request $request, CategorieRepository $repository, EntityManagerInterface $em): Response
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 50)]
+    #[Assert\NotBlank]
+    #[Assert\Length(min: 3, max: 50)]
+    private ?string $libelle = null;
+
+    #[ORM\OneToMany(targetEntity: Materiel::class, mappedBy: 'categorie')]
+    private Collection $materiels;
+
+    public function __construct()
     {
-        $categorie = new Categorie();
-        $form = $this->createForm(CategorieType::class, $categorie);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $em->persist($categorie);
-            $em->flush();
-            $this->addFlash('success', 'Catégorie ajoutée.');
-
-            return $this->redirectToRoute('categorie_index');
-        }
-
-        return $this->render('categorie/index.html.twig', [
-            'form' => $form,
-            'categories' => $repository->findBy([], ['libelle' => 'ASC']),
-        ]);
+        $this->materiels = new ArrayCollection();
     }
+
+    public function getId(): ?int { return $this->id; }
+
+    public function getLibelle(): ?string { return $this->libelle; }
+    public function setLibelle(?string $libelle): static { $this->libelle = $libelle; return $this; }
+
+    public function getMateriels(): Collection { return $this->materiels; }
 }

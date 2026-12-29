@@ -1,10 +1,213 @@
 {% extends 'base.html.twig' %}
+{% from 'components/_icons.html.twig' import icon %}
 {% form_theme form 'bootstrap_5_layout.html.twig' %}
 
+{% set isEdit = form.vars.value and form.vars.value.id is not null %}
+
+{% block title %}{{ isEdit ? 'Modifier le matériel' : 'Nouveau matériel' }} — PrêtTech{% endblock %}
+
+{% block breadcrumb %}
+    <a href="{{ path('app_home') }}">Tableau de bord</a>
+    <span>/</span>
+    <a href="{{ path('materiel_index') }}">Matériels</a>
+    <span>/</span>
+    <span class="pt-breadcrumb-current">{{ isEdit ? 'Modifier' : 'Nouveau' }}</span>
+{% endblock %}
+
 {% block body %}
-    <h1>Fiche matériel</h1>
-    {{ form_start(form) }}
-        {{ form_widget(form) }}
-        <button class="btn btn-primary">Enregistrer</button>
-    {{ form_end(form) }}
+    <div class="pt-page-header pt-reveal">
+        <div>
+            <h1 class="pt-page-title">{{ isEdit ? 'Modifier le matériel' : 'Ajouter un matériel' }}</h1>
+            <p class="pt-page-subtitle">
+                {{ isEdit ? 'Mettez à jour les informations de cette fiche équipement.' : 'Renseignez les caractéristiques du nouvel équipement à intégrer au parc.' }}
+            </p>
+        </div>
+        <div class="pt-page-actions">
+            <a href="{{ isEdit ? path('materiel_show', {id: form.vars.value.id}) : path('materiel_index') }}" class="pt-btn pt-btn-secondary">
+                {{ icon('arrow-left') }}
+                <span>Retour</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start" data-controller="materiel-preview">
+        {# Main Structured Form #}
+        <div class="col-lg-8">
+            <div class="pt-card pt-reveal" style="--pt-delay: 50ms;">
+                {{ form_start(form, { attr: { novalidate: 'novalidate' } }) }}
+                    {# Section 1: Identification #}
+                    <div class="pt-form-section">
+                        <div class="pt-form-section-head">
+                            <span class="pt-form-section-icon">{{ icon('laptop') }}</span>
+                            <div>
+                                <h2 class="pt-form-section-title">Identification</h2>
+                                <p class="pt-form-section-desc">Référence d’inventaire unique et désignation de l’équipement.</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                {{ form_row(form.reference, {
+                                    label: 'Référence',
+                                    attr: {
+                                        placeholder: 'Ex. PC-001',
+                                        class: 'pt-mono',
+                                        'data-materiel-preview-target': 'referenceInput',
+                                        'data-action': 'input->materiel-preview#update',
+                                    }
+                                }) }}
+                            </div>
+                            <div class="col-md-8">
+                                {{ form_row(form.nom, {
+                                    label: 'Nom de l’équipement',
+                                    attr: {
+                                        placeholder: 'Ex. Dell Latitude 5430',
+                                        'data-materiel-preview-target': 'nomInput',
+                                        'data-action': 'input->materiel-preview#update',
+                                    }
+                                }) }}
+                            </div>
+                        </div>
+                    </div>
+
+                    {# Section 2: Classification & Etat #}
+                    <div class="pt-form-section">
+                        <div class="pt-form-section-head">
+                            <span class="pt-form-section-icon">{{ icon('layers') }}</span>
+                            <div>
+                                <h2 class="pt-form-section-title">Classification et état</h2>
+                                <p class="pt-form-section-desc">Famille d’appartenance et disponibilité opérationnelle.</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                {{ form_row(form.categorie, {
+                                    label: 'Catégorie',
+                                    attr: {
+                                        'data-materiel-preview-target': 'categorieInput',
+                                        'data-action': 'change->materiel-preview#update',
+                                    }
+                                }) }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form_row(form.etat, {
+                                    label: 'État du matériel',
+                                    attr: {
+                                        'data-materiel-preview-target': 'etatInput',
+                                        'data-action': 'change->materiel-preview#update',
+                                    }
+                                }) }}
+                            </div>
+                        </div>
+                    </div>
+
+                    {# Section 3: Acquisition & Valeur #}
+                    <div class="pt-form-section">
+                        <div class="pt-form-section-head">
+                            <span class="pt-form-section-icon">{{ icon('calendar') }}</span>
+                            <div>
+                                <h2 class="pt-form-section-title">Acquisition et valeur</h2>
+                                <p class="pt-form-section-desc">Informations comptables et date de mise en parc.</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                {{ form_label(form.valeur, 'Valeur d’achat') }}
+                                <div class="pt-input-suffix-wrap">
+                                    {{ form_widget(form.valeur, {
+                                        attr: {
+                                            placeholder: '0.00',
+                                            class: 'pt-mono',
+                                            'data-materiel-preview-target': 'valeurInput',
+                                            'data-action': 'input->materiel-preview#update',
+                                        }
+                                    }) }}
+                                    <span class="pt-input-suffix">€</span>
+                                </div>
+                                {{ form_errors(form.valeur) }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form_row(form.dateAchat, {
+                                    label: 'Date d’achat',
+                                    attr: {
+                                        class: 'pt-mono',
+                                        'data-materiel-preview-target': 'dateInput',
+                                        'data-action': 'change->materiel-preview#update',
+                                    }
+                                }) }}
+                            </div>
+                        </div>
+                    </div>
+
+                    {# Section 4: Notes #}
+                    <div class="pt-form-section">
+                        <div class="pt-form-section-head">
+                            <span class="pt-form-section-icon">{{ icon('edit') }}</span>
+                            <div>
+                                <h2 class="pt-form-section-title">Notes complémentaires</h2>
+                                <p class="pt-form-section-desc">Numéro de série, accessoires fournis ou remarques utiles.</p>
+                            </div>
+                        </div>
+
+                        {{ form_row(form.description, {
+                            label: 'Description (optionnel)',
+                            attr: {
+                                rows: 4,
+                                placeholder: 'Ex. Livré avec chargeur USB-C 65W et housse de protection...',
+                            }
+                        }) }}
+                    </div>
+
+                    {{ form_rest(form) }}
+
+                    {# Action Footer #}
+                    <div class="pt-form-footer">
+                        <span class="small text-muted">Les champs obligatoires sont vérifiés lors de l’enregistrement.</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ isEdit ? path('materiel_show', {id: form.vars.value.id}) : path('materiel_index') }}" class="pt-btn pt-btn-secondary">
+                                Annuler
+                            </a>
+                            <button type="submit" class="pt-btn pt-btn-primary">
+                                {{ icon('check') }}
+                                <span>{{ isEdit ? 'Enregistrer les modifications' : 'Enregistrer le matériel' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+
+        {# Live Preview Sidebar #}
+        <div class="col-lg-4">
+            <div class="pt-preview-card pt-reveal" style="--pt-delay: 110ms;">
+                <div class="pt-preview-hero">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <span class="pt-ref-chip" data-materiel-preview-target="reference">REF-000</span>
+                        <span class="pt-badge pt-badge-success" data-materiel-preview-target="etat">
+                            <span class="pt-badge-dot"></span>En service
+                        </span>
+                    </div>
+                    <div class="pt-preview-name" data-materiel-preview-target="nom">Nom de l’équipement</div>
+                    <div class="small text-muted">Aperçu en direct de la fiche</div>
+                </div>
+
+                <div class="pt-preview-rows">
+                    <div class="pt-preview-row">
+                        <span class="pt-preview-row-label">Catégorie</span>
+                        <span class="pt-preview-row-value" data-materiel-preview-target="categorie">—</span>
+                    </div>
+                    <div class="pt-preview-row">
+                        <span class="pt-preview-row-label">Valeur</span>
+                        <span class="pt-preview-row-value pt-mono" data-materiel-preview-target="valeur">0,00 €</span>
+                    </div>
+                    <div class="pt-preview-row">
+                        <span class="pt-preview-row-label">Date d’achat</span>
+                        <span class="pt-preview-row-value pt-mono" data-materiel-preview-target="date">Non renseignée</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

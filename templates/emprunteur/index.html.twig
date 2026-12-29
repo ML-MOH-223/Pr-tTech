@@ -1,29 +1,136 @@
 {% extends 'base.html.twig' %}
+{% from 'components/_icons.html.twig' import icon %}
 {% form_theme form 'bootstrap_5_layout.html.twig' %}
 
-{% block body %}
-    <h1>Emprunts</h1>
-    {{ form_start(form) }}
-        {{ form_widget(form) }}
-        <button class="btn btn-primary mb-3">Emprunter</button>
-    {{ form_end(form) }}
+{% block title %}Emprunteurs — PrêtTech{% endblock %}
 
-    <table class="table">
-        <tr><th>Matériel</th><th>Emprunteur</th><th>Retour prévu</th><th></th></tr>
-        {% for e in emprunts %}
-            <tr>
-                <td>{{ e.materiel.reference }} - {{ e.materiel.nom }}</td>
-                <td>{{ e.emprunteur.prenom }} {{ e.emprunteur.nom }}</td>
-                <td>{{ e.dateRetourPrevue|date('d/m/Y') }}</td>
-                <td>
-                    <form method="post" action="{{ path('emprunt_retour', {id: e.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('retour' ~ e.id) }}">
-                        <button class="btn btn-sm btn-success">Rendre</button>
-                    </form>
-                </td>
-            </tr>
-        {% else %}
-            <tr><td colspan="4">Aucun emprunt en cours.</td></tr>
-        {% endfor %}
-    </table>
+{% block breadcrumb %}
+    <a href="{{ path('app_home') }}">Tableau de bord</a>
+    <span>/</span>
+    <span class="pt-breadcrumb-current">Emprunteurs</span>
+{% endblock %}
+
+{% block body %}
+    <div class="pt-page-header pt-reveal">
+        <div>
+            <h1 class="pt-page-title">Emprunteurs</h1>
+            <p class="pt-page-subtitle">Annuaire des élèves, enseignants et membres autorisés à emprunter du matériel.</p>
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        {# Add Borrower Form #}
+        <div class="col-lg-4">
+            <div class="pt-card pt-reveal" style="--pt-delay: 50ms;">
+                <div class="pt-card-header">
+                    <div>
+                        <h2 class="pt-card-title">Ajouter un emprunteur</h2>
+                        <p class="pt-card-subtitle">Créer un nouveau profil</p>
+                    </div>
+                </div>
+                <div class="pt-card-body">
+                    {{ form_start(form, { attr: { novalidate: 'novalidate' } }) }}
+                        {{ form_row(form.prenom, { attr: { placeholder: 'Ex. Camille' } }) }}
+                        {{ form_row(form.nom, { attr: { placeholder: 'Ex. Laurent' } }) }}
+                        {{ form_row(form.email, { attr: { placeholder: 'camille.laurent@ecole.fr' } }) }}
+                        {{ form_rest(form) }}
+                        <button type="submit" class="pt-btn pt-btn-primary w-100 mt-2">
+                            {{ icon('plus') }}
+                            <span>Ajouter l’emprunteur</span>
+                        </button>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+
+        {# Directory Table with Instant Search + Pagination #}
+        <div
+            class="col-lg-8"
+            data-controller="filter pagination"
+            data-pagination-per-page-value="10"
+            data-action="filter:changed->pagination#onFilterChange"
+        >
+            <div class="pt-card pt-reveal" style="--pt-delay: 100ms;">
+                <div class="pt-card-header flex-wrap">
+                    <div>
+                        <h2 class="pt-card-title">
+                            Annuaire
+                            <span class="pt-badge pt-badge-neutral" data-filter-target="count">{{ emprunteurs|length }}</span>
+                        </h2>
+                        <p class="pt-card-subtitle">Trié par ordre alphabétique</p>
+                    </div>
+                    {% if emprunteurs|length > 0 %}
+                        <div class="pt-input-icon-wrap" style="width: min(260px, 100%);">
+                            {{ icon('search', 'pt-input-icon') }}
+                            <input
+                                type="search"
+                                class="form-control form-control-sm"
+                                placeholder="Rechercher un emprunteur..."
+                                data-filter-target="input"
+                                data-action="input->filter#filter"
+                                aria-label="Rechercher un emprunteur"
+                            >
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="pt-card-body-flush">
+                    {% if emprunteurs|length > 0 %}
+                        <div class="pt-table-wrap">
+                            <table class="pt-table pt-table-responsive-cards">
+                                <thead>
+                                    <tr>
+                                        <th>Emprunteur</th>
+                                        <th>E-mail</th>
+                                        <th class="text-end">Prêts actifs</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for e in emprunteurs %}
+                                        {% set initials = (e.prenom|slice(0, 1) ~ e.nom|slice(0, 1))|upper %}
+                                        {% set actifs = e.emprunts|filter(emp => emp.dateRetour is null)|length %}
+                                        <tr data-filter-target="item" data-pagination-target="row" data-filter-text="{{ e.prenom }} {{ e.nom }} {{ e.email }}">
+                                            <td data-label="Emprunteur">
+                                                <div class="pt-person">
+                                                    <span class="pt-avatar pt-avatar-{{ e.id % 5 }}">{{ initials }}</span>
+                                                    <span class="pt-person-name">{{ e.prenom }} {{ e.nom }}</span>
+                                                </div>
+                                            </td>
+                                            <td data-label="E-mail">
+                                                <a href="mailto:{{ e.email }}" class="d-inline-flex align-items-center gap-1 text-secondary text-break">
+                                                    {{ icon('mail') }}
+                                                    <span>{{ e.email }}</span>
+                                                </a>
+                                            </td>
+                                            <td data-label="Prêts actifs" class="text-end">
+                                                {% if actifs > 0 %}
+                                                    <span class="pt-badge pt-badge-primary">{{ actifs }} en cours</span>
+                                                {% else %}
+                                                    <span class="pt-badge pt-badge-neutral">Aucun</span>
+                                                {% endif %}
+                                            </td>
+                                            <td data-label="Total" class="text-end pt-mono fw-semibold">{{ e.emprunts|length }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {{ include('components/_pagination.html.twig') }}
+                        <div class="pt-empty" data-filter-target="empty" hidden>
+                            <span class="pt-empty-icon">{{ icon('search') }}</span>
+                            <p class="pt-empty-title">Aucun résultat</p>
+                            <p class="pt-empty-text">Aucun emprunteur ne correspond à votre recherche.</p>
+                        </div>
+                    {% else %}
+                        <div class="pt-empty">
+                            <span class="pt-empty-icon">{{ icon('users') }}</span>
+                            <p class="pt-empty-title">Aucun emprunteur enregistré</p>
+                            <p class="pt-empty-text">Ajoutez un premier emprunteur à l’aide du formulaire à gauche.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

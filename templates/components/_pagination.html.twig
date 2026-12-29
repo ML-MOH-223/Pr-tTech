@@ -1,0 +1,41 @@
+<div class="pt-pagination" data-pagination-target="controls" aria-label="Pagination du tableau">
+    <div class="pt-pagination-left">
+        <span class="pt-page-info" data-pagination-target="info"></span>
+        <label class="pt-page-size">
+            <span class="pt-page-size-label">Afficher</span>
+            <select
+                class="form-select form-select-sm pt-page-select"
+                data-pagination-target="perPage"
+                data-action="change->pagination#changePerPage"
+                aria-label="Nombre d'éléments par page"
+            >
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+            </select>
+        </label>
+    </div>
+
+    <nav class="pt-pagination-nav" aria-label="Navigation des pages">
+        <button
+            type="button"
+            class="pt-page-btn pt-page-btn-nav"
+            data-pagination-target="prev"
+            data-action="click->pagination#prev"
+            aria-label="Page précédente"
+        >
+            ‹
+        </button>
+        <div class="pt-page-numbers" data-pagination-target="pages"></div>
+        <button
+            type="button"
+            class="pt-page-btn pt-page-btn-nav"
+            data-pagination-target="next"
+            data-action="click->pagination#next"
+            aria-label="Page suivante"
+        >
+            ›
+        </button>
+    </nav>
+</div>

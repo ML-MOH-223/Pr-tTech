@@ -1,0 +1,155 @@
+{% extends 'base.html.twig' %}
+{% from 'components/_icons.html.twig' import icon %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block title %}Emprunts — PrêtTech{% endblock %}
+
+{% block breadcrumb %}
+    <a href="{{ path('app_home') }}">Tableau de bord</a>
+    <span>/</span>
+    <span class="pt-breadcrumb-current">Emprunts</span>
+{% endblock %}
+
+{% block body %}
+    {% set today = 'today'|date('Y-m-d') %}
+
+    <div class="pt-page-header pt-reveal">
+        <div>
+            <h1 class="pt-page-title">Gestion des emprunts</h1>
+            <p class="pt-page-subtitle">
+                {{ emprunts|length }} emprunt{{ emprunts|length > 1 ? 's' : '' }} actuellement en cours.
+            </p>
+        </div>
+        <div class="pt-page-actions">
+            <a href="{{ path('emprunt_retards') }}" class="pt-btn pt-btn-secondary">
+                {{ icon('clock') }}
+                <span>Voir les retards</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+        {# New Loan Form #}
+        <div class="col-lg-4">
+            <div class="pt-card pt-reveal" style="--pt-delay: 50ms;">
+                <div class="pt-card-header">
+                    <div>
+                        <h2 class="pt-card-title">Nouvel emprunt</h2>
+                        <p class="pt-card-subtitle">Attribuer un matériel disponible</p>
+                    </div>
+                </div>
+                <div class="pt-card-body">
+                    {{ form_start(form, { attr: { novalidate: 'novalidate' } }) }}
+                        {{ form_row(form.materiel, { label: 'Matériel' }) }}
+                        {{ form_row(form.emprunteur, { label: 'Emprunteur' }) }}
+                        <div class="row g-2">
+                            <div class="col-sm-6">
+                                {{ form_row(form.dateEmprunt, { label: 'Date d’emprunt' }) }}
+                            </div>
+                            <div class="col-sm-6">
+                                {{ form_row(form.dateRetourPrevue, { label: 'Retour prévu' }) }}
+                            </div>
+                        </div>
+                        {{ form_rest(form) }}
+                        <button type="submit" class="pt-btn pt-btn-primary w-100 mt-2">
+                            {{ icon('plus') }}
+                            <span>Enregistrer l’emprunt</span>
+                        </button>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+
+        {# Active Loans Table #}
+        <div class="col-lg-8">
+            <div class="pt-card pt-reveal" style="--pt-delay: 100ms;" data-controller="pagination" data-pagination-per-page-value="10">
+                <div class="pt-card-header">
+                    <div>
+                        <h2 class="pt-card-title">Emprunts en cours</h2>
+                        <p class="pt-card-subtitle">Classés par date de retour prévue</p>
+                    </div>
+                    <span class="pt-badge pt-badge-primary">{{ emprunts|length }} actif{{ emprunts|length > 1 ? 's' : '' }}</span>
+                </div>
+                <div class="pt-card-body-flush">
+                    {% if emprunts|length > 0 %}
+                        <div class="pt-table-wrap">
+                            <table class="pt-table pt-table-responsive-cards">
+                                <thead>
+                                    <tr>
+                                        <th>Matériel</th>
+                                        <th>Emprunteur</th>
+                                        <th>Retour prévu</th>
+                                        <th>Statut</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for e in emprunts %}
+                                        {% set isOverdue = e.dateRetourPrevue|date('Y-m-d') < today %}
+                                        {% set initials = (e.emprunteur.prenom|slice(0, 1) ~ e.emprunteur.nom|slice(0, 1))|upper %}
+                                        <tr data-pagination-target="row">
+                                            <td data-label="Matériel">
+                                                <div>
+                                                    <a href="{{ path('materiel_show', {id: e.materiel.id}) }}" class="pt-table-link d-block">{{ e.materiel.nom }}</a>
+                                                    <span class="pt-ref-chip mt-1">{{ e.materiel.reference }}</span>
+                                                </div>
+                                            </td>
+                                            <td data-label="Emprunteur">
+                                                <div class="pt-person">
+                                                    <span class="pt-avatar pt-avatar-{{ e.emprunteur.id % 5 }}">{{ initials }}</span>
+                                                    <div>
+                                                        <div class="pt-person-name">{{ e.emprunteur.prenom }} {{ e.emprunteur.nom }}</div>
+                                                        <div class="pt-person-sub">{{ e.emprunteur.email }}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td data-label="Retour prévu">
+                                                <div>
+                                                    <div class="pt-mono fw-medium">{{ e.dateRetourPrevue|date('d/m/Y') }}</div>
+                                                    <div class="small text-muted">Prêté le {{ e.dateEmprunt|date('d/m/Y') }}</div>
+                                                </div>
+                                            </td>
+                                            <td data-label="Statut">
+                                                {% if isOverdue %}
+                                                    <span class="pt-badge pt-badge-danger"><span class="pt-badge-dot"></span>En retard</span>
+                                                {% else %}
+                                                    <span class="pt-badge pt-badge-primary"><span class="pt-badge-dot"></span>En cours</span>
+                                                {% endif %}
+                                            </td>
+                                            <td data-label="" class="text-end">
+                                                <div class="pt-table-actions">
+                                                    <form method="post" action="{{ path('emprunt_retour', {id: e.id}) }}" class="d-inline">
+                                                        <input type="hidden" name="_token" value="{{ csrf_token('retour' ~ e.id) }}">
+                                                        <button
+                                                            type="submit"
+                                                            class="pt-btn pt-btn-success pt-btn-sm"
+                                                            data-action="click->confirm#open"
+                                                            data-confirm-title="Confirmer la restitution ?"
+                                                            data-confirm-message="Marquer le matériel « {{ e.materiel.nom }} » ({{ e.materiel.reference }}) comme rendu par {{ e.emprunteur.prenom }} {{ e.emprunteur.nom }} ?"
+                                                            data-confirm-label="Confirmer le retour"
+                                                            data-confirm-variant="success"
+                                                        >
+                                                            {{ icon('check') }}
+                                                            <span>Rendre</span>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {{ include('components/_pagination.html.twig') }}
+                    {% else %}
+                        <div class="pt-empty">
+                            <span class="pt-empty-icon pt-empty-icon-success">{{ icon('check-circle') }}</span>
+                            <p class="pt-empty-title">Aucun emprunt en cours</p>
+                            <p class="pt-empty-text">Utilisez le formulaire à gauche pour enregistrer un nouveau prêt de matériel.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

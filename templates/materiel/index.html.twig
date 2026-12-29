@@ -1,50 +1,177 @@
 {% extends 'base.html.twig' %}
+{% from 'components/_icons.html.twig' import icon %}
 
-{% block title %}Matériels - PrêtTech{% endblock %}
+{% block title %}Matériels — PrêtTech{% endblock %}
+
+{% block breadcrumb %}
+    <a href="{{ path('app_home') }}">Tableau de bord</a>
+    <span>/</span>
+    <span class="pt-breadcrumb-current">Matériels</span>
+{% endblock %}
 
 {% block body %}
-    <h1>Liste du matériel</h1>
-        <p>
-        {% for compteur in compteurs %}
-            <span class="badge text-bg-secondary">{{ compteur.libelle }} : {{ compteur.total }}</span>
-        {% endfor %}
-    </p>
+    {% set hasFilters = motCle != '' or categorie > 0 or etat != '' %}
+    {% set countByLabel = {} %}
+    {% for compteur in compteurs %}
+        {% set countByLabel = countByLabel|merge({ (compteur.libelle): compteur.total }) %}
+    {% endfor %}
 
-    <form method="get" action="{{ path('materiel_index') }}" class="row g-2 mb-3">
-        <div class="col">
-            <input type="text" name="q" value="{{ motCle }}" class="form-control" placeholder="Mot-clé">
+    {# Page Header #}
+    <div class="pt-page-header pt-reveal">
+        <div>
+            <h1 class="pt-page-title">Parc matériel</h1>
+            <p class="pt-page-subtitle">
+                {{ materiels|length }} équipement{{ materiels|length > 1 ? 's' : '' }} affiché{{ materiels|length > 1 ? 's' : '' }}
+                {% if hasFilters %}selon vos filtres actifs{% endif %}
+            </p>
         </div>
-        <div class="col">
-            <select name="categorie" class="form-select">
-                <option value="">Toutes les catégories</option>
-                {% for c in categories %}
-                    <option value="{{ c.id }}" {{ c.id == categorie ? 'selected' }}>{{ c.libelle }}</option>
-                {% endfor %}
-            </select>
+        <div class="pt-page-actions">
+            <a href="{{ path('materiel_new') }}" class="pt-btn pt-btn-primary">
+                {{ icon('plus') }}
+                <span>Ajouter un matériel</span>
+            </a>
         </div>
-        <div class="col">
-            <select name="etat" class="form-select">
-                <option value="">Tous les états</option>
-                {% for valeur, texte in {en_service: 'En service', en_reparation: 'En réparation', hors_service: 'Hors service'} %}
-                    <option value="{{ valeur }}" {{ valeur == etat ? 'selected' }}>{{ texte }}</option>
-                {% endfor %}
-            </select>
+    </div>
+
+    {# Category Counter Pills #}
+    {% if categories|length > 0 %}
+        <div class="pt-chip-bar pt-reveal" style="--pt-delay: 40ms;" aria-label="Filtrer par catégorie">
+            <a href="{{ path('materiel_index', { q: motCle, etat: etat }) }}" class="pt-chip {{ categorie == 0 ? 'is-active' }}">
+                <span>Toutes</span>
+            </a>
+            {% for c in categories %}
+                <a href="{{ path('materiel_index', { categorie: c.id, q: motCle, etat: etat }) }}" class="pt-chip {{ c.id == categorie ? 'is-active' }}">
+                    <span>{{ c.libelle }}</span>
+                    <span class="pt-chip-count">{{ countByLabel[c.libelle]|default(0) }}</span>
+                </a>
+            {% endfor %}
         </div>
-        <div class="col-auto">
-            <button class="btn btn-primary">Filtrer</button>
+    {% endif %}
+
+    {# Search & Filter Bar #}
+    <form method="get" action="{{ path('materiel_index') }}" class="pt-filter-bar pt-reveal" style="--pt-delay: 80ms;">
+        <div class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="pt-input-icon-wrap">
+                    {{ icon('search', 'pt-input-icon') }}
+                    <input type="text" name="q" value="{{ motCle }}" class="form-control" placeholder="Rechercher par nom, référence ou description...">
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <select name="categorie" class="form-select" aria-label="Catégorie">
+                    <option value="">Toutes les catégories</option>
+                    {% for c in categories %}
+                        <option value="{{ c.id }}" {{ c.id == categorie ? 'selected' }}>{{ c.libelle }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <select name="etat" class="form-select" aria-label="État">
+                    <option value="">Tous les états</option>
+                    {% for valeur, texte in {en_service: 'En service', en_reparation: 'En réparation', hors_service: 'Hors service'} %}
+                        <option value="{{ valeur }}" {{ valeur == etat ? 'selected' }}>{{ texte }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2 justify-content-md-end">
+                <button type="submit" class="pt-btn pt-btn-primary flex-grow-1">
+                    {{ icon('filter') }}
+                    <span>Filtrer</span>
+                </button>
+                {% if hasFilters %}
+                    <a href="{{ path('materiel_index') }}" class="pt-btn pt-btn-secondary" title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres">
+                        {{ icon('rotate-ccw') }}
+                    </a>
+                {% endif %}
+            </div>
         </div>
     </form>
 
-    <table class="table">
-        <tr><th>Référence</th><th>Nom</th><th>État</th></tr>
-        {% for materiel in materiels %}
-            <tr>
-                <td>{{ materiel.reference }}</td>
-                <td><a href="{{ path('materiel_show', {id: materiel.id}) }}">{{ materiel.nom }}</a></td>
-                <td>{{ include('materiel/_etat.html.twig', {etat: materiel.etat}) }}</td>
-            </tr>
-        {% else %}
-            <tr><td colspan="3">Aucun matériel.</td></tr>
-        {% endfor %}
-    </table>
+    {# Equipment Table Card #}
+    <div class="pt-card pt-reveal" style="--pt-delay: 120ms;" data-controller="pagination" data-pagination-per-page-value="10">
+        <div class="pt-card-body-flush">
+            {% if materiels|length > 0 %}
+                <div class="pt-table-wrap">
+                    <table class="pt-table pt-table-responsive-cards">
+                        <thead>
+                            <tr>
+                                <th>Référence</th>
+                                <th>Matériel</th>
+                                <th>Catégorie</th>
+                                <th>Valeur</th>
+                                <th>État</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for materiel in materiels %}
+                                <tr data-pagination-target="row">
+                                    <td data-label="Référence">
+                                        <span class="pt-ref-chip">{{ materiel.reference }}</span>
+                                    </td>
+                                    <td data-label="Matériel">
+                                        <div>
+                                            <a href="{{ path('materiel_show', {id: materiel.id}) }}" class="pt-table-link d-block">
+                                                {{ materiel.nom }}
+                                            </a>
+                                            {% if materiel.description %}
+                                                <div class="small text-muted text-truncate" style="max-width: 280px;">
+                                                    {{ materiel.description }}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td data-label="Catégorie">
+                                        <span class="pt-badge pt-badge-neutral">{{ materiel.categorie.libelle }}</span>
+                                    </td>
+                                    <td data-label="Valeur" class="pt-mono">
+                                        {{ materiel.valeur|number_format(2, ',', ' ') }} €
+                                    </td>
+                                    <td data-label="État">
+                                        {{ include('materiel/_etat.html.twig', {etat: materiel.etat}) }}
+                                    </td>
+                                    <td data-label="" class="text-end">
+                                        <div class="pt-table-actions">
+                                            <a href="{{ path('materiel_show', {id: materiel.id}) }}" class="pt-btn pt-btn-ghost pt-btn-sm" title="Voir la fiche">
+                                                {{ icon('eye') }}
+                                                <span>Voir</span>
+                                            </a>
+                                            <a href="{{ path('materiel_edit', {id: materiel.id}) }}" class="pt-btn pt-btn-secondary pt-btn-sm" title="Modifier">
+                                                {{ icon('edit') }}
+                                                <span>Modifier</span>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {{ include('components/_pagination.html.twig') }}
+            {% else %}
+                <div class="pt-empty">
+                    <span class="pt-empty-icon">{{ icon('laptop') }}</span>
+                    <p class="pt-empty-title">Aucun matériel trouvé</p>
+                    <p class="pt-empty-text">
+                        {% if hasFilters %}
+                            Aucun équipement ne correspond à vos critères de recherche actuels.
+                        {% else %}
+                            Commencez par ajouter un équipement pour alimenter votre inventaire.
+                        {% endif %}
+                    </p>
+                    {% if hasFilters %}
+                        <a href="{{ path('materiel_index') }}" class="pt-btn pt-btn-secondary pt-btn-sm">
+                            {{ icon('rotate-ccw') }}
+                            <span>Réinitialiser les filtres</span>
+                        </a>
+                    {% else %}
+                        <a href="{{ path('materiel_new') }}" class="pt-btn pt-btn-primary pt-btn-sm">
+                            {{ icon('plus') }}
+                            <span>Ajouter un matériel</span>
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
 {% endblock %}

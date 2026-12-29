@@ -1,8 +1,345 @@
 {% extends 'base.html.twig' %}
+{% from 'components/_icons.html.twig' import icon %}
 
-{% block title %}Accueil - PrêtTech{% endblock %}
+{% block title %}Tableau de bord — PrêtTech{% endblock %}
+
+{% block breadcrumb %}
+    <span class="pt-breadcrumb-current">Tableau de bord</span>
+{% endblock %}
 
 {% block body %}
-    <h1>Bienvenue sur PrêtTech</h1>
-    <p>Gestion du prêt de matériel de l'école.</p>
+    {% set today = 'today'|date('Y-m-d') %}
+    {% set totalMat = stats.totalMateriels %}
+    {% set pctService = totalMat > 0 ? ((stats.enService / totalMat) * 100)|round : 0 %}
+    {% set pctReparation = totalMat > 0 ? ((stats.enReparation / totalMat) * 100)|round : 0 %}
+    {% set pctHors = totalMat > 0 ? ((stats.horsService / totalMat) * 100)|round : 0 %}
+
+    {# Page Header #}
+    <div class="pt-page-header pt-reveal">
+        <div>
+            <h1 class="pt-page-title">Tableau de bord</h1>
+            <p class="pt-page-subtitle">Vue d’ensemble du parc matériel de l’école et suivi des prêts en temps réel.</p>
+        </div>
+        <div class="pt-page-actions">
+            <a href="{{ path('emprunt_index') }}" class="pt-btn pt-btn-secondary">
+                {{ icon('repeat') }}
+                <span>Enregistrer un prêt</span>
+            </a>
+            <a href="{{ path('materiel_new') }}" class="pt-btn pt-btn-primary">
+                {{ icon('plus') }}
+                <span>Ajouter un matériel</span>
+            </a>
+        </div>
+    </div>
+
+    {# Overdue Alert Banner #}
+    {% if stats.retards > 0 %}
+        <div class="pt-banner pt-banner-danger pt-reveal" style="--pt-delay: 40ms;">
+            <div class="d-flex align-items-center gap-3">
+                <span class="pt-kpi-icon pt-kpi-icon-danger">{{ icon('alert') }}</span>
+                <div>
+                    <div class="fw-bold">
+                        {{ stats.retards }} emprunt{{ stats.retards > 1 ? 's' : '' }} en retard de restitution
+                    </div>
+                    <div class="small" style="opacity: 0.85;">
+                        Certains équipements ont dépassé leur date de retour prévue et nécessitent un suivi.
+                    </div>
+                </div>
+            </div>
+            <a href="{{ path('emprunt_retards') }}" class="pt-btn pt-btn-danger pt-btn-sm">
+                <span>Consulter les retards</span>
+                {{ icon('arrow-right') }}
+            </a>
+        </div>
+    {% endif %}
+
+    {# KPI Cards #}
+    <section class="pt-kpi-grid" aria-label="Indicateurs clés">
+        <div class="pt-kpi-card pt-reveal" style="--pt-delay: 50ms;">
+            <div class="pt-kpi-top">
+                <span class="pt-kpi-label">Parc matériel</span>
+                <span class="pt-kpi-icon pt-kpi-icon-primary">{{ icon('laptop') }}</span>
+            </div>
+            <div class="pt-kpi-value" data-controller="counter" data-counter-target-value="{{ stats.totalMateriels }}">{{ stats.totalMateriels }}</div>
+            <div class="pt-kpi-meta">
+                <span>{{ stats.categories }} catégorie{{ stats.categories > 1 ? 's' : '' }}</span>
+                <span>·</span>
+                <span class="pt-tabular">{{ stats.valeurTotale|number_format(0, ',', ' ') }} €</span>
+            </div>
+        </div>
+
+        <div class="pt-kpi-card pt-reveal" style="--pt-delay: 100ms;">
+            <div class="pt-kpi-top">
+                <span class="pt-kpi-label">En service</span>
+                <span class="pt-kpi-icon pt-kpi-icon-success">{{ icon('check-circle') }}</span>
+            </div>
+            <div class="pt-kpi-value" data-controller="counter" data-counter-target-value="{{ stats.enService }}">{{ stats.enService }}</div>
+            <div class="pt-kpi-meta">
+                <span>{{ pctService }} % du parc</span>
+                <span>·</span>
+                <span>{{ stats.disponibles }} disponible{{ stats.disponibles > 1 ? 's' : '' }}</span>
+            </div>
+        </div>
+
+        <div class="pt-kpi-card pt-reveal" style="--pt-delay: 150ms;">
+            <div class="pt-kpi-top">
+                <span class="pt-kpi-label">Emprunts en cours</span>
+                <span class="pt-kpi-icon pt-kpi-icon-info">{{ icon('repeat') }}</span>
+            </div>
+            <div class="pt-kpi-value" data-controller="counter" data-counter-target-value="{{ stats.empruntsEnCours }}">{{ stats.empruntsEnCours }}</div>
+            <div class="pt-kpi-meta">
+                <span>{{ stats.emprunteurs }} emprunteur{{ stats.emprunteurs > 1 ? 's' : '' }} enregistré{{ stats.emprunteurs > 1 ? 's' : '' }}</span>
+            </div>
+        </div>
+
+        <div class="pt-kpi-card pt-reveal" style="--pt-delay: 200ms;">
+            <div class="pt-kpi-top">
+                <span class="pt-kpi-label">Retards</span>
+                <span class="pt-kpi-icon {{ stats.retards > 0 ? 'pt-kpi-icon-danger' : 'pt-kpi-icon-success' }}">
+                    {{ icon(stats.retards > 0 ? 'clock' : 'check') }}
+                </span>
+            </div>
+            <div class="pt-kpi-value" data-controller="counter" data-counter-target-value="{{ stats.retards }}">{{ stats.retards }}</div>
+            <div class="pt-kpi-meta">
+                {% if stats.retards > 0 %}
+                    <a href="{{ path('emprunt_retards') }}" class="text-danger fw-semibold">Voir le détail →</a>
+                {% else %}
+                    <span class="text-success fw-medium">Tous les prêts sont à jour</span>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    {# Analytics Row: Donut + Categories Bar Chart #}
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="pt-card h-100 pt-reveal" style="--pt-delay: 220ms;">
+                <div class="pt-card-header">
+                    <div>
+                        <h2 class="pt-card-title">État du parc</h2>
+                        <p class="pt-card-subtitle">Répartition opérationnelle des équipements</p>
+                    </div>
+                    <a href="{{ path('materiel_index') }}" class="pt-btn pt-btn-ghost pt-btn-sm">Tout voir</a>
+                </div>
+                <div class="pt-card-body">
+                    {% if totalMat > 0 %}
+                        {% set circumference = 314.159 %}
+                        {% set lenService = (stats.enService / totalMat) * circumference %}
+                        {% set lenReparation = (stats.enReparation / totalMat) * circumference %}
+                        {% set lenHors = (stats.horsService / totalMat) * circumference %}
+                        <div class="pt-donut-layout">
+                            <div class="pt-donut-wrap">
+                                <svg class="pt-donut-svg" viewBox="0 0 120 120" role="img" aria-label="Répartition par état du matériel">
+                                    <circle cx="60" cy="60" r="50" fill="none" stroke="#f1f5f9" stroke-width="14"/>
+                                    {% if stats.enService > 0 %}
+                                        <circle class="pt-donut-segment" cx="60" cy="60" r="50" stroke="#10b981"
+                                            stroke-dasharray="{{ lenService|number_format(2, '.', '') }} {{ circumference }}"
+                                            stroke-dashoffset="0"/>
+                                    {% endif %}
+                                    {% if stats.enReparation > 0 %}
+                                        <circle class="pt-donut-segment" cx="60" cy="60" r="50" stroke="#f59e0b"
+                                            stroke-dasharray="{{ lenReparation|number_format(2, '.', '') }} {{ circumference }}"
+                                            stroke-dashoffset="-{{ lenService|number_format(2, '.', '') }}"/>
+                                    {% endif %}
+                                    {% if stats.horsService > 0 %}
+                                        <circle class="pt-donut-segment" cx="60" cy="60" r="50" stroke="#ef4444"
+                                            stroke-dasharray="{{ lenHors|number_format(2, '.', '') }} {{ circumference }}"
+                                            stroke-dashoffset="-{{ (lenService + lenReparation)|number_format(2, '.', '') }}"/>
+                                    {% endif %}
+                                </svg>
+                                <div class="pt-donut-center">
+                                    <span class="pt-donut-total pt-tabular">{{ totalMat }}</span>
+                                    <span class="pt-donut-label">Équipements</span>
+                                </div>
+                            </div>
+
+                            <div class="pt-legend">
+                                <div class="pt-legend-item">
+                                    <span class="pt-legend-left">
+                                        <span class="pt-legend-swatch" style="background: #10b981;"></span>
+                                        En service
+                                    </span>
+                                    <span class="pt-legend-val">{{ stats.enService }} <span class="text-muted fw-normal">({{ pctService }}%)</span></span>
+                                </div>
+                                <div class="pt-legend-item">
+                                    <span class="pt-legend-left">
+                                        <span class="pt-legend-swatch" style="background: #f59e0b;"></span>
+                                        En réparation
+                                    </span>
+                                    <span class="pt-legend-val">{{ stats.enReparation }} <span class="text-muted fw-normal">({{ pctReparation }}%)</span></span>
+                                </div>
+                                <div class="pt-legend-item">
+                                    <span class="pt-legend-left">
+                                        <span class="pt-legend-swatch" style="background: #ef4444;"></span>
+                                        Hors service
+                                    </span>
+                                    <span class="pt-legend-val">{{ stats.horsService }} <span class="text-muted fw-normal">({{ pctHors }}%)</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="pt-empty">
+                            <span class="pt-empty-icon">{{ icon('laptop') }}</span>
+                            <p class="pt-empty-title">Aucun équipement enregistré</p>
+                            <p class="pt-empty-text">Ajoutez votre premier matériel pour visualiser l’état du parc.</p>
+                            <a href="{{ path('materiel_new') }}" class="pt-btn pt-btn-primary pt-btn-sm">Ajouter un matériel</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="pt-card h-100 pt-reveal" style="--pt-delay: 260ms;">
+                <div class="pt-card-header">
+                    <div>
+                        <h2 class="pt-card-title">Répartition par catégorie</h2>
+                        <p class="pt-card-subtitle">Volume d’équipements classés par famille</p>
+                    </div>
+                    <a href="{{ path('categorie_index') }}" class="pt-btn pt-btn-ghost pt-btn-sm">Gérer</a>
+                </div>
+                <div class="pt-card-body">
+                    {% if compteursCategories|length > 0 %}
+                        <div class="pt-bar-list">
+                            {% for item in compteursCategories %}
+                                {% set ratio = totalMat > 0 ? ((item.total / totalMat) * 100)|round : 0 %}
+                                <div>
+                                    <div class="pt-bar-row-head">
+                                        <span class="pt-bar-label">{{ item.libelle }}</span>
+                                        <span class="pt-bar-value">
+                                            {{ item.total }}
+                                            <span class="text-muted fw-normal">({{ ratio }}%)</span>
+                                        </span>
+                                    </div>
+                                    <div class="pt-bar-track">
+                                        <div class="pt-bar-fill" style="width: {{ ratio }}%;"></div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="pt-empty">
+                            <span class="pt-empty-icon">{{ icon('tag') }}</span>
+                            <p class="pt-empty-title">Aucune catégorie</p>
+                            <p class="pt-empty-text">Créez des catégories pour organiser efficacement votre inventaire.</p>
+                            <a href="{{ path('categorie_index') }}" class="pt-btn pt-btn-secondary pt-btn-sm">Créer une catégorie</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Active Loans + Quick Shortcuts #}
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="pt-card pt-reveal" style="--pt-delay: 300ms;">
+                <div class="pt-card-header">
+                    <div>
+                        <h2 class="pt-card-title">Emprunts en cours</h2>
+                        <p class="pt-card-subtitle">Prochaines échéances de restitution</p>
+                    </div>
+                    <a href="{{ path('emprunt_index') }}" class="pt-btn pt-btn-secondary pt-btn-sm">
+                        <span>Voir tous les emprunts</span>
+                        {{ icon('arrow-right') }}
+                    </a>
+                </div>
+                <div class="pt-card-body-flush">
+                    {% if empruntsEnCours|length > 0 %}
+                        <div class="pt-table-wrap">
+                            <table class="pt-table pt-table-responsive-cards">
+                                <thead>
+                                    <tr>
+                                        <th>Matériel</th>
+                                        <th>Emprunteur</th>
+                                        <th>Retour prévu</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for e in empruntsEnCours %}
+                                        {% set isOverdue = e.dateRetourPrevue|date('Y-m-d') < today %}
+                                        {% set initials = (e.emprunteur.prenom|slice(0, 1) ~ e.emprunteur.nom|slice(0, 1))|upper %}
+                                        <tr>
+                                            <td data-label="Matériel">
+                                                <div>
+                                                    <a href="{{ path('materiel_show', {id: e.materiel.id}) }}" class="pt-table-link d-block">{{ e.materiel.nom }}</a>
+                                                    <span class="pt-ref-chip mt-1">{{ e.materiel.reference }}</span>
+                                                </div>
+                                            </td>
+                                            <td data-label="Emprunteur">
+                                                <div class="pt-person">
+                                                    <span class="pt-avatar pt-avatar-{{ e.emprunteur.id % 5 }}">{{ initials }}</span>
+                                                    <div>
+                                                        <div class="pt-person-name">{{ e.emprunteur.prenom }} {{ e.emprunteur.nom }}</div>
+                                                        <div class="pt-person-sub">{{ e.emprunteur.email }}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td data-label="Retour prévu" class="pt-mono">{{ e.dateRetourPrevue|date('d/m/Y') }}</td>
+                                            <td data-label="Statut">
+                                                {% if isOverdue %}
+                                                    <span class="pt-badge pt-badge-danger"><span class="pt-badge-dot"></span>En retard</span>
+                                                {% else %}
+                                                    <span class="pt-badge pt-badge-primary"><span class="pt-badge-dot"></span>En cours</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="pt-empty">
+                            <span class="pt-empty-icon pt-empty-icon-success">{{ icon('check-circle') }}</span>
+                            <p class="pt-empty-title">Aucun emprunt actif</p>
+                            <p class="pt-empty-text">Tout le matériel en service est actuellement disponible au prêt.</p>
+                            <a href="{{ path('emprunt_index') }}" class="pt-btn pt-btn-primary pt-btn-sm">Créer un emprunt</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="pt-card h-100 pt-reveal" style="--pt-delay: 340ms;">
+                <div class="pt-card-header">
+                    <div>
+                        <h2 class="pt-card-title">Accès rapides</h2>
+                        <p class="pt-card-subtitle">Actions courantes</p>
+                    </div>
+                </div>
+                <div class="pt-card-body d-flex flex-column gap-2">
+                    <a href="{{ path('materiel_new') }}" class="pt-quick-tile">
+                        <span class="pt-kpi-icon pt-kpi-icon-primary">{{ icon('plus') }}</span>
+                        <div>
+                            <div class="pt-quick-tile-title">Nouveau matériel</div>
+                            <div class="pt-quick-tile-sub">Ajouter un équipement au parc</div>
+                        </div>
+                    </a>
+                    <a href="{{ path('emprunt_index') }}" class="pt-quick-tile">
+                        <span class="pt-kpi-icon pt-kpi-icon-info">{{ icon('repeat') }}</span>
+                        <div>
+                            <div class="pt-quick-tile-title">Gérer les emprunts</div>
+                            <div class="pt-quick-tile-sub">Prêter ou enregistrer un retour</div>
+                        </div>
+                    </a>
+                    <a href="{{ path('emprunteur_index') }}" class="pt-quick-tile">
+                        <span class="pt-kpi-icon pt-kpi-icon-success">{{ icon('users') }}</span>
+                        <div>
+                            <div class="pt-quick-tile-title">Emprunteurs</div>
+                            <div class="pt-quick-tile-sub">Annuaire et ajouts</div>
+                        </div>
+                    </a>
+                    <a href="{{ path('categorie_index') }}" class="pt-quick-tile">
+                        <span class="pt-kpi-icon pt-kpi-icon-warning">{{ icon('tag') }}</span>
+                        <div>
+                            <div class="pt-quick-tile-title">Catégories</div>
+                            <div class="pt-quick-tile-sub">Organiser les types de matériel</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}

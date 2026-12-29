@@ -1,39 +1,171 @@
+{% from 'components/_icons.html.twig' import icon %}
+{% set currentRoute = app.request ? app.request.attributes.get('_route') : '' %}
+{% set navCounts = prettech_nav_counts() %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}PrêtTech{% endblock %}</title>
+    <title>{% block title %}PrêtTech — Gestion de matériel{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     {% block stylesheets %}{% endblock %}
     {% block javascripts %}
         {% block importmap %}{{ importmap('app') }}{% endblock %}
     {% endblock %}
 </head>
-<body>
-    <nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
-        <div class="container">
-            <a class="navbar-brand" href="{{ path('app_home') }}">PrêtTech</a>
-            <div class="navbar-nav">
-                <a class="nav-link" href="{{ path('app_home') }}">Accueil</a>
-                <a class="nav-link" href="{{ path('materiel_index') }}">Matériels</a>
-                <a class="nav-link" href="{{ path('materiel_new') }}">Ajouter</a>
-                <a class="nav-link" href="{{ path('emprunt_retards') }}">Retards</a>
-                <a class="nav-link" href="{{ path('categorie_index') }}">Catégories</a>
-                <a class="nav-link" href="{{ path('emprunt_index') }}">Emprunts</a>
-<a class="nav-link" href="{{ path('emprunteur_index') }}">Emprunteurs</a>
-            </div>
-        </div>
-    </nav>
+<body data-controller="sidebar confirm">
+    <div class="pt-shell">
+        {# Mobile Backdrop #}
+        <div class="pt-sidebar-backdrop" data-sidebar-target="backdrop" data-action="click->sidebar#close" aria-hidden="true"></div>
 
-    <main class="container">
+        {# Sidebar Navigation #}
+        <aside class="pt-sidebar" data-sidebar-target="panel" aria-label="Navigation principale">
+            <div class="pt-sidebar-header">
+                <a class="pt-brand" href="{{ path('app_home') }}">
+                    <span class="pt-brand-mark">{{ icon('logo') }}</span>
+                    <span>PrêtTech</span>
+                </a>
+                <button type="button" class="pt-sidebar-close" data-action="click->sidebar#close" aria-label="Fermer le menu">
+                    {{ icon('x') }}
+                </button>
+            </div>
+
+            <nav class="pt-sidebar-nav">
+                <div>
+                    <div class="pt-nav-section-label">Principal</div>
+                    <div class="pt-nav-list">
+                        <a class="pt-nav-link {{ currentRoute == 'app_home' ? 'is-active' }}" href="{{ path('app_home') }}" data-action="click->sidebar#close">
+                            {{ icon('dashboard') }}
+                            <span>Tableau de bord</span>
+                        </a>
+                        <a class="pt-nav-link {{ currentRoute in ['materiel_index', 'materiel_show', 'materiel_edit'] ? 'is-active' }}" href="{{ path('materiel_index') }}" data-action="click->sidebar#close">
+                            {{ icon('laptop') }}
+                            <span>Matériels</span>
+                        </a>
+                        <a class="pt-nav-link {{ currentRoute == 'materiel_new' ? 'is-active' }}" href="{{ path('materiel_new') }}" data-action="click->sidebar#close">
+                            {{ icon('plus') }}
+                            <span>Ajouter un matériel</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="pt-nav-section-label">Suivi des prêts</div>
+                    <div class="pt-nav-list">
+                        <a class="pt-nav-link {{ currentRoute == 'emprunt_index' ? 'is-active' }}" href="{{ path('emprunt_index') }}" data-action="click->sidebar#close">
+                            {{ icon('repeat') }}
+                            <span>Emprunts</span>
+                            {% if navCounts.emprunts > 0 %}
+                                <span class="pt-nav-badge pt-nav-badge-neutral">{{ navCounts.emprunts }}</span>
+                            {% endif %}
+                        </a>
+                        <a class="pt-nav-link {{ currentRoute == 'emprunt_retards' ? 'is-active' }}" href="{{ path('emprunt_retards') }}" data-action="click->sidebar#close">
+                            {{ icon('clock') }}
+                            <span>Retards</span>
+                            {% if navCounts.retards > 0 %}
+                                <span class="pt-nav-badge pt-nav-badge-danger">{{ navCounts.retards }}</span>
+                            {% endif %}
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="pt-nav-section-label">Référentiel</div>
+                    <div class="pt-nav-list">
+                        <a class="pt-nav-link {{ currentRoute == 'emprunteur_index' ? 'is-active' }}" href="{{ path('emprunteur_index') }}" data-action="click->sidebar#close">
+                            {{ icon('users') }}
+                            <span>Emprunteurs</span>
+                        </a>
+                        <a class="pt-nav-link {{ currentRoute == 'categorie_index' ? 'is-active' }}" href="{{ path('categorie_index') }}" data-action="click->sidebar#close">
+                            {{ icon('tag') }}
+                            <span>Catégories</span>
+                        </a>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="pt-sidebar-footer">
+                <div class="pt-sidebar-card">
+                    <div class="pt-sidebar-card-title">Parc matériel de l’école</div>
+                    <div class="pt-sidebar-card-text">Enregistrez rapidement un nouveau prêt ou un équipement.</div>
+                    <a href="{{ path('emprunt_index') }}" class="pt-btn pt-btn-primary pt-btn-sm w-100">
+                        {{ icon('plus') }}
+                        <span>Nouvel emprunt</span>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        {# Main Workspace #}
+        <div class="pt-workspace">
+            <header class="pt-topbar">
+                <div class="pt-topbar-left">
+                    <button type="button" class="pt-menu-toggle" data-action="click->sidebar#open" aria-label="Ouvrir le menu">
+                        {{ icon('menu') }}
+                    </button>
+                    <nav class="pt-breadcrumb" aria-label="Fil d'Ariane">
+                        {% block breadcrumb %}
+                            <span class="pt-breadcrumb-current">PrêtTech</span>
+                        {% endblock %}
+                    </nav>
+                </div>
+
+                <div class="pt-topbar-actions">
+                    <a href="{{ path('emprunt_index') }}" class="pt-btn pt-btn-secondary pt-btn-sm pt-topbar-hide-sm">
+                        {{ icon('repeat') }}
+                        <span>Emprunts</span>
+                    </a>
+                    <a href="{{ path('materiel_new') }}" class="pt-btn pt-btn-primary pt-btn-sm">
+                        {{ icon('plus') }}
+                        <span>Nouveau matériel</span>
+                    </a>
+                </div>
+            </header>
+
+            <main class="pt-main">
+                {% block body %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {# Animated Flash Toast Notifications #}
+    <div class="pt-toast-stack" aria-live="polite" aria-atomic="true">
         {% for type, messages in app.flashes %}
+            {% set toastType = type in ['success', 'danger', 'warning', 'info'] ? type : 'info' %}
             {% for message in messages %}
-                <div class="alert alert-{{ type }}">{{ message }}</div>
+                <div class="pt-toast pt-toast-{{ toastType }}" data-controller="toast" role="status">
+                    <span class="pt-toast-icon">
+                        {% if toastType == 'success' %}
+                            {{ icon('check') }}
+                        {% elseif toastType in ['danger', 'warning'] %}
+                            {{ icon('alert') }}
+                        {% else %}
+                            {{ icon('check-circle') }}
+                        {% endif %}
+                    </span>
+                    <div class="pt-toast-body">{{ message }}</div>
+                    <button type="button" class="pt-toast-close" data-action="click->toast#dismiss" aria-label="Fermer la notification">
+                        {{ icon('x') }}
+                    </button>
+                    <span class="pt-toast-progress"></span>
+                </div>
             {% endfor %}
         {% endfor %}
+    </div>
 
-        {% block body %}{% endblock %}
-    </main>
+    {# Accessible Global Confirmation Modal #}
+    <div class="pt-modal-backdrop" data-confirm-target="backdrop" data-action="click->confirm#backdropClick" role="dialog" aria-modal="true" aria-labelledby="pt-confirm-title">
+        <div class="pt-modal">
+            <h2 id="pt-confirm-title" class="pt-modal-title" data-confirm-target="title">Confirmer cette action</h2>
+            <p class="pt-modal-message" data-confirm-target="message">Voulez-vous continuer ?</p>
+            <div class="pt-modal-actions">
+                <button type="button" class="pt-btn pt-btn-secondary" data-action="click->confirm#cancel">Annuler</button>
+                <button type="button" class="pt-btn pt-btn-danger-solid" data-confirm-target="confirmButton" data-action="click->confirm#confirm">Confirmer</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

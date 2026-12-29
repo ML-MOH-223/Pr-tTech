@@ -7,10 +7,10 @@
 
     <table class="table">
         <tr><th>Référence</th><th>Nom</th><th>État</th></tr>
-        {% for id, materiel in materiels %}
+        {% for materiel in materiels %}
             <tr>
                 <td>{{ materiel.reference }}</td>
-                <td><a href="{{ path('materiel_show', {id: id}) }}">{{ materiel.nom }}</a></td>
+                <td><a href="{{ path('materiel_show', {id: materiel.id}) }}">{{ materiel.nom }}</a></td>
                 <td>{{ include('materiel/_etat.html.twig', {etat: materiel.etat}) }}</td>
             </tr>
         {% else %}

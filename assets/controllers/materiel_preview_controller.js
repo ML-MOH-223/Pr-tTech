@@ -8,12 +8,19 @@ const ETAT_STYLES = {
 
 export default class extends Controller {
     static targets = [
-        'referenceInput', 'nomInput', 'categorieInput', 'etatInput', 'valeurInput', 'dateInput',
-        'reference', 'nom', 'categorie', 'etat', 'valeur', 'date',
+        'referenceInput', 'nomInput', 'categorieInput', 'etatInput', 'valeurInput', 'dateInput', 'imageInput',
+        'reference', 'nom', 'categorie', 'etat', 'valeur', 'date', 'photo', 'photoPlaceholder',
     ];
 
     connect() {
+        this._objectUrl = null;
         this.update();
+    }
+
+    disconnect() {
+        if (this._objectUrl) {
+            URL.revokeObjectURL(this._objectUrl);
+        }
     }
 
     update() {
@@ -43,6 +50,27 @@ export default class extends Controller {
             this.dateTarget.textContent = `${d}/${m}/${y}`;
         } else {
             this.dateTarget.textContent = 'Non renseignée';
+        }
+    }
+
+    previewImage() {
+        if (!this.hasImageInputTarget || !this.hasPhotoTarget) {
+            return;
+        }
+        const file = this.imageInputTarget.files?.[0];
+        if (!file || !file.type.startsWith('image/')) {
+            return;
+        }
+
+        if (this._objectUrl) {
+            URL.revokeObjectURL(this._objectUrl);
+        }
+        this._objectUrl = URL.createObjectURL(file);
+        this.photoTarget.src = this._objectUrl;
+        this.photoTarget.hidden = false;
+
+        if (this.hasPhotoPlaceholderTarget) {
+            this.photoPlaceholderTarget.hidden = true;
         }
     }
 }

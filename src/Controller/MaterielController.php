@@ -8,6 +8,7 @@ use App\Repository\CategorieRepository;
 use App\Repository\MaterielRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -68,8 +69,17 @@ final class MaterielController extends AbstractController
             return $this->redirectToRoute('materiel_show', ['id' => $id]);
         }
 
+        $oldImage = $materiel->getImage();
         $em->remove($materiel);
         $em->flush();
+
+        if ($oldImage) {
+            $path = $this->getUploadDir().'/'.basename($oldImage);
+            if (is_file($path)) {
+                @unlink($path);
+            }
+        }
+
         $this->addFlash('success', 'Matériel supprimé.');
 
         return $this->redirectToRoute('materiel_index');
@@ -81,6 +91,33 @@ final class MaterielController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $imageFile = $form->get('imageFile')->getData();
+            if ($imageFile instanceof UploadedFile) {
+                $uploadDir = $this->getUploadDir();
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0775, true);
+                }
+
+                $info = @getimagesize($imageFile->getPathname());
+                $extension = match ($info[2] ?? null) {
+                    \IMAGETYPE_PNG => 'png',
+                    \IMAGETYPE_WEBP => 'webp',
+                    default => 'jpg',
+                };
+                $filename = bin2hex(random_bytes(8)).'.'.$extension;
+                $imageFile->move($uploadDir, $filename);
+
+                $oldImage = $materiel->getImage();
+                if ($oldImage) {
+                    $oldPath = $uploadDir.'/'.basename($oldImage);
+                    if (is_file($oldPath)) {
+                        @unlink($oldPath);
+                    }
+                }
+
+                $materiel->setImage($filename);
+            }
+
             $em->persist($materiel);
             $em->flush();
             $this->addFlash('success', 'Matériel enregistré.');
@@ -89,5 +126,10 @@ final class MaterielController extends AbstractController
         }
 
         return $this->render('materiel/form.html.twig', ['form' => $form]);
+    }
+
+    private function getUploadDir(): string
+    {
+        return $this->getParameter('kernel.project_dir').'/public/uploads/materiels';
     }
 }

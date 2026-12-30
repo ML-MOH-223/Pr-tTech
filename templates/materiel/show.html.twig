@@ -50,40 +50,79 @@
         </div>
     </div>
 
-    {# Metadata Overview Card #}
+    {# Product Showcase & Details Card #}
+    {% set nomLower = (materiel.nom ~ ' ' ~ materiel.categorie.libelle)|lower %}
+    {% set productIcon = 'laptop' %}
+    {% if 'camér' in nomLower or 'camer' in nomLower %}
+        {% set productIcon = 'camera' %}
+    {% elseif 'project' in nomLower or 'vidéo' in nomLower or 'video' in nomLower %}
+        {% set productIcon = 'projector' %}
+    {% elseif 'réseau' in nomLower or 'reseau' in nomLower or 'kit' in nomLower %}
+        {% set productIcon = 'network' %}
+    {% endif %}
+    {% set activeLoans = materiel.emprunts|filter(emp => emp.dateRetour is null) %}
+
     <div class="pt-card mb-4 pt-reveal" style="--pt-delay: 60ms;">
-        <div class="pt-card-header">
-            <h2 class="pt-card-title">Informations générales</h2>
-        </div>
         <div class="pt-card-body">
-            <div class="pt-meta-grid mb-4">
-                <div class="pt-meta-box">
-                    <div class="pt-meta-box-label">Référence</div>
-                    <div class="pt-meta-box-value pt-mono">{{ materiel.reference }}</div>
+            <div class="pt-product-showcase">
+                <div class="pt-product-visual {{ materiel.image ? 'has-photo' }}">
+                    {% if materiel.image %}
+                        <img src="{{ asset('uploads/materiels/' ~ materiel.image) }}" alt="{{ materiel.nom }}" class="pt-product-photo">
+                    {% else %}
+                        <div class="pt-product-visual-badge">{{ icon(productIcon, 'pt-product-svg') }}</div>
+                        <span class="pt-ref-chip">{{ materiel.reference }}</span>
+                    {% endif %}
                 </div>
-                <div class="pt-meta-box">
-                    <div class="pt-meta-box-label">Catégorie</div>
-                    <div class="pt-meta-box-value">{{ materiel.categorie.libelle }}</div>
-                </div>
-                <div class="pt-meta-box">
-                    <div class="pt-meta-box-label">Valeur d’achat</div>
-                    <div class="pt-meta-box-value pt-mono">{{ materiel.valeur|number_format(2, ',', ' ') }} €</div>
-                </div>
-                <div class="pt-meta-box">
-                    <div class="pt-meta-box-label">Date d’achat</div>
-                    <div class="pt-meta-box-value pt-mono">
-                        {{ materiel.dateAchat ? materiel.dateAchat|date('d/m/Y') : 'Non renseignée' }}
+
+                <div class="pt-product-content">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="pt-badge pt-badge-neutral">{{ materiel.categorie.libelle }}</span>
+                        {{ include('materiel/_etat.html.twig', {etat: materiel.etat}) }}
+                        {% if activeLoans|length > 0 %}
+                            <span class="pt-badge pt-badge-primary"><span class="pt-badge-dot"></span>Actuellement emprunté</span>
+                        {% elseif materiel.etat == 'en_service' %}
+                            <span class="pt-badge pt-badge-success"><span class="pt-badge-dot"></span>Disponible au prêt</span>
+                        {% endif %}
+                    </div>
+
+                    <h2 class="pt-product-title">{{ materiel.nom }}</h2>
+
+                    <div class="pt-product-description">
+                        <div class="pt-meta-box-label mb-1">Description de l’article</div>
+                        {% if materiel.description is not empty %}
+                            <p class="mb-0 text-secondary">{{ materiel.description|nl2br }}</p>
+                        {% else %}
+                            <div class="pt-description-empty">
+                                <span>Aucune description enregistrée pour cet article.</span>
+                                <a href="{{ path('materiel_edit', {id: materiel.id}) }}" class="pt-btn pt-btn-secondary pt-btn-sm">
+                                    {{ icon('edit') }}
+                                    <span>Ajouter une description</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="pt-meta-grid mt-3">
+                        <div class="pt-meta-box">
+                            <div class="pt-meta-box-label">Référence</div>
+                            <div class="pt-meta-box-value pt-mono">{{ materiel.reference }}</div>
+                        </div>
+                        <div class="pt-meta-box">
+                            <div class="pt-meta-box-label">Catégorie</div>
+                            <div class="pt-meta-box-value">{{ materiel.categorie.libelle }}</div>
+                        </div>
+                        <div class="pt-meta-box">
+                            <div class="pt-meta-box-label">Valeur d’achat</div>
+                            <div class="pt-meta-box-value pt-mono">{{ materiel.valeur|number_format(2, ',', ' ') }} €</div>
+                        </div>
+                        <div class="pt-meta-box">
+                            <div class="pt-meta-box-label">Date d’achat</div>
+                            <div class="pt-meta-box-value pt-mono">
+                                {{ materiel.dateAchat ? materiel.dateAchat|date('d/m/Y') : 'Non renseignée' }}
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <div>
-                <div class="pt-meta-box-label mb-1">Description</div>
-                {% if materiel.description %}
-                    <p class="mb-0 text-secondary">{{ materiel.description|nl2br }}</p>
-                {% else %}
-                    <p class="mb-0 text-muted fst-italic">Aucune description renseignée pour cet équipement.</p>
-                {% endif %}
             </div>
         </div>
     </div>

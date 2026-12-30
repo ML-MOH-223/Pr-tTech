@@ -1,38 +1,71 @@
 {% extends 'base.html.twig' %}
+{% from 'components/_icons.html.twig' import icon %}
 
-{% block title %}Log in!{% endblock %}
+{% block title %}Connexion — PrêtTech{% endblock %}
 
 {% block body %}
-    <form method="post">
+    <section class="pt-auth-card pt-reveal" aria-labelledby="pt-login-title">
+        <div class="pt-auth-header">
+            <img src="{{ asset('images/prettech-logo.jpg') }}" alt="PrêtTech" class="pt-auth-brand-logo">
+            <h1 id="pt-login-title" class="pt-auth-title">Connexion</h1>
+            <p class="pt-auth-subtitle">Espace réservé aux responsables du parc matériel de l’école.</p>
+        </div>
+
         {% if error %}
-            <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+            <div class="pt-auth-alert" role="alert">
+                <span class="pt-auth-alert-icon">{{ icon('alert') }}</span>
+                <span>{{ error.messageKey|trans(error.messageData, 'security') }}</span>
+            </div>
         {% endif %}
 
         {% if app.user %}
-            <div class="mb-3">
-                You are logged in as {{ app.user.userIdentifier }}, <a href="{{ logout_path() }}">Logout</a>
+            <div class="pt-auth-info">
+                <span>Connecté en tant que <strong>{{ app.user.userIdentifier }}</strong>.</span>
+                <a href="{{ path('app_logout') }}" data-turbo="false">Se déconnecter</a>
             </div>
         {% endif %}
 
-        <h1 class="h3 mb-3 font-weight-normal">Please sign in</h1>
-        <label for="username">Email</label>
-        <input type="email" value="{{ last_username }}" name="_username" id="username" class="form-control" autocomplete="email" required autofocus>
-        <label for="password">Password</label>
-        <input type="password" name="_password" id="password" class="form-control" autocomplete="current-password" required>
-        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
-
-        {#
-            Uncomment this section and add a remember_me option below your firewall to activate remember me functionality.
-            See https://symfony.com/doc/current/security/remember_me.html
-
-            <div class="checkbox mb-3">
-                <input type="checkbox" name="_remember_me" id="_remember_me">
-                <label for="_remember_me">Remember me</label>
+        <form method="post" action="{{ path('app_login') }}" class="pt-auth-form">
+            <div class="mb-3">
+                <label for="username" class="form-label">Adresse e-mail</label>
+                <div class="pt-input-icon-wrap">
+                    {{ icon('mail', 'pt-input-icon') }}
+                    <input
+                        type="email"
+                        value="{{ last_username }}"
+                        name="_username"
+                        id="username"
+                        class="form-control"
+                        placeholder="responsable@ecole.fr"
+                        autocomplete="email"
+                        required
+                        autofocus
+                    >
+                </div>
             </div>
-        #}
 
-        <button class="btn btn-lg btn-primary" type="submit">
-            Sign in
-        </button>
-    </form>
+            <div class="mb-4">
+                <label for="password" class="form-label">Mot de passe</label>
+                <div class="pt-input-icon-wrap">
+                    {{ icon('lock', 'pt-input-icon') }}
+                    <input
+                        type="password"
+                        name="_password"
+                        id="password"
+                        class="form-control"
+                        placeholder="Votre mot de passe"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+            </div>
+
+            <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+
+            <button class="pt-btn pt-btn-primary pt-btn-lg w-100" type="submit">
+                <span>Se connecter</span>
+                {{ icon('arrow-right') }}
+            </button>
+        </form>
+    </section>
 {% endblock %}

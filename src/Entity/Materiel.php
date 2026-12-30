@@ -39,6 +39,9 @@ class Materiel
     #[Assert\Choice(choices: ['en_service', 'en_reparation', 'hors_service'])]
     private ?string $etat = 'en_service';
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $image = null;
+
     #[ORM\ManyToOne(inversedBy: 'materiels')]
     #[ORM\JoinColumn(nullable: false)]
     #[Assert\NotNull]
@@ -63,6 +66,9 @@ class Materiel
 
     public function getEtat(): ?string { return $this->etat; }
     public function setEtat(?string $etat): static { $this->etat = $etat; return $this; }
+
+    public function getImage(): ?string { return $this->image; }
+    public function setImage(?string $image): static { $this->image = $image; return $this; }
 
     public function getCategorie(): ?Categorie { return $this->categorie; }
     public function setCategorie(?Categorie $categorie): static { $this->categorie = $categorie; return $this; }

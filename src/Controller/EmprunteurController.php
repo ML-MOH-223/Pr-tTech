@@ -33,4 +33,26 @@ final class EmprunteurController extends AbstractController
             'emprunteurs' => $repository->findBy([], ['nom' => 'ASC']),
         ]);
     }
+
+    #[Route('/emprunteurs/{id}/supprimer', name: 'emprunteur_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(int $id, Request $request, EmprunteurRepository $repository, EntityManagerInterface $em): Response
+    {
+        $emprunteur = $repository->find($id) ?? throw $this->createNotFoundException();
+
+        if (!$this->isCsrfTokenValid('delete_emprunteur'.$id, $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide');
+        }
+
+        if (!$emprunteur->getEmprunts()->isEmpty()) {
+            $this->addFlash('danger', 'Suppression impossible : cet emprunteur possède des emprunts enregistrés.');
+
+            return $this->redirectToRoute('emprunteur_index');
+        }
+
+        $em->remove($emprunteur);
+        $em->flush();
+        $this->addFlash('success', 'Emprunteur supprimé.');
+
+        return $this->redirectToRoute('emprunteur_index');
+    }
 }

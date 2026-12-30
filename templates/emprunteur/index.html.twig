@@ -84,6 +84,7 @@
                                         <th>E-mail</th>
                                         <th class="text-end">Prêts actifs</th>
                                         <th class="text-end">Total</th>
+                                        <th class="text-end">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -111,6 +112,26 @@
                                                 {% endif %}
                                             </td>
                                             <td data-label="Total" class="text-end pt-mono fw-semibold">{{ e.emprunts|length }}</td>
+                                            <td data-label="" class="text-end">
+                                                <div class="pt-table-actions">
+                                                    <form method="post" action="{{ path('emprunteur_delete', {id: e.id}) }}" class="d-inline">
+                                                        <input type="hidden" name="_token" value="{{ csrf_token('delete_emprunteur' ~ e.id) }}">
+                                                        <button
+                                                            type="submit"
+                                                            class="pt-btn pt-btn-danger pt-btn-sm"
+                                                            title="Supprimer cet emprunteur"
+                                                            data-action="click->confirm#open"
+                                                            data-confirm-title="Supprimer cet emprunteur ?"
+                                                            data-confirm-message="L’emprunteur « {{ e.prenom }} {{ e.nom }} » sera définitivement supprimé."
+                                                            data-confirm-label="Supprimer"
+                                                            data-confirm-variant="danger"
+                                                        >
+                                                            {{ icon('trash') }}
+                                                            <span class="d-none d-xl-inline">Supprimer</span>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
                                         </tr>
                                     {% endfor %}
                                 </tbody>

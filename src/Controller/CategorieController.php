@@ -33,4 +33,26 @@ final class CategorieController extends AbstractController
             'categories' => $repository->findBy([], ['libelle' => 'ASC']),
         ]);
     }
+
+    #[Route('/categories/{id}/supprimer', name: 'categorie_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(int $id, Request $request, CategorieRepository $repository, EntityManagerInterface $em): Response
+    {
+        $categorie = $repository->find($id) ?? throw $this->createNotFoundException();
+
+        if (!$this->isCsrfTokenValid('delete_categorie'.$id, $request->getPayload()->getString('_token'))) {
+            throw $this->createAccessDeniedException('Jeton CSRF invalide');
+        }
+
+        if (!$categorie->getMateriels()->isEmpty()) {
+            $this->addFlash('danger', 'Suppression impossible : cette catégorie contient encore du matériel.');
+
+            return $this->redirectToRoute('categorie_index');
+        }
+
+        $em->remove($categorie);
+        $em->flush();
+        $this->addFlash('success', 'Catégorie supprimée.');
+
+        return $this->redirectToRoute('categorie_index');
+    }
 }

@@ -72,8 +72,7 @@
                         <div class="pt-category-grid">
                             {% for categorie in categories %}
                                 {% set nb = categorie.materiels|length %}
-                                <a
-                                    href="{{ path('materiel_index', { categorie: categorie.id }) }}"
+                                <div
                                     class="pt-category-card"
                                     data-filter-target="item"
                                     data-filter-text="{{ categorie.libelle }}"
@@ -85,13 +84,30 @@
                                         </span>
                                     </div>
                                     <div>
-                                        <div class="fw-bold fs-6 mb-1">{{ categorie.libelle }}</div>
-                                        <div class="small text-muted d-inline-flex align-items-center gap-1">
-                                            <span>Voir le matériel</span>
-                                            {{ icon('arrow-right') }}
+                                        <div class="fw-bold fs-6 mb-2">{{ categorie.libelle }}</div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top">
+                                            <a href="{{ path('materiel_index', { categorie: categorie.id }) }}" class="small fw-semibold d-inline-flex align-items-center gap-1">
+                                                <span>Voir le matériel</span>
+                                                {{ icon('arrow-right') }}
+                                            </a>
+                                            <form method="post" action="{{ path('categorie_delete', {id: categorie.id}) }}" class="d-inline">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('delete_categorie' ~ categorie.id) }}">
+                                                <button
+                                                    type="submit"
+                                                    class="pt-btn pt-btn-danger pt-btn-sm"
+                                                    title="Supprimer cette catégorie"
+                                                    data-action="click->confirm#open"
+                                                    data-confirm-title="Supprimer cette catégorie ?"
+                                                    data-confirm-message="La catégorie « {{ categorie.libelle }} » sera définitivement supprimée."
+                                                    data-confirm-label="Supprimer"
+                                                    data-confirm-variant="danger"
+                                                >
+                                                    {{ icon('trash') }}
+                                                </button>
+                                            </form>
                                         </div>
                                     </div>
-                                </a>
+                                </div>
                             {% endfor %}
                         </div>
 

@@ -141,14 +141,28 @@
                         </div>
                     </div>
 
-                    {# Section 4: Notes #}
+                    {# Section 4: Photo & Notes #}
                     <div class="pt-form-section">
                         <div class="pt-form-section-head">
-                            <span class="pt-form-section-icon">{{ icon('edit') }}</span>
+                            <span class="pt-form-section-icon">{{ icon('camera') }}</span>
                             <div>
-                                <h2 class="pt-form-section-title">Notes complémentaires</h2>
-                                <p class="pt-form-section-desc">Numéro de série, accessoires fournis ou remarques utiles.</p>
+                                <h2 class="pt-form-section-title">Photo et notes complémentaires</h2>
+                                <p class="pt-form-section-desc">Ajoutez une photo du produit (JPG, PNG ou WebP, 4 Mo max) et vos remarques.</p>
                             </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form_row(form.imageFile, {
+                                label: 'Photo du matériel (optionnel)',
+                                attr: {
+                                    accept: 'image/jpeg,image/png,image/webp',
+                                    'data-materiel-preview-target': 'imageInput',
+                                    'data-action': 'change->materiel-preview#previewImage',
+                                }
+                            }) }}
+                            {% if isEdit and form.vars.value.image %}
+                                <div class="small text-muted mt-1">Une photo est déjà enregistrée. Choisissez un nouveau fichier pour la remplacer.</div>
+                            {% endif %}
                         </div>
 
                         {{ form_row(form.description, {
@@ -182,6 +196,20 @@
         {# Live Preview Sidebar #}
         <div class="col-lg-4">
             <div class="pt-preview-card pt-reveal" style="--pt-delay: 110ms;">
+                <div class="pt-preview-photo-wrap">
+                    {% set existingImage = form.vars.value and form.vars.value.image ? asset('uploads/materiels/' ~ form.vars.value.image) : '' %}
+                    <img
+                        src="{{ existingImage }}"
+                        alt="Aperçu du matériel"
+                        class="pt-preview-photo"
+                        data-materiel-preview-target="photo"
+                        {% if existingImage == '' %}hidden{% endif %}
+                    >
+                    <div class="pt-preview-photo-placeholder" data-materiel-preview-target="photoPlaceholder" {% if existingImage != '' %}hidden{% endif %}>
+                        {{ icon('camera') }}
+                        <span>Aperçu photo du produit</span>
+                    </div>
+                </div>
                 <div class="pt-preview-hero">
                     <div class="d-flex align-items-center justify-content-between gap-2">
                         <span class="pt-ref-chip" data-materiel-preview-target="reference">REF-000</span>

@@ -1,25 +1,19 @@
 import { Controller } from '@hotwired/stimulus';
 
-const STORAGE_KEY = 'pt_splash_seen';
-
 export default class extends Controller {
     static values = {
-        duration: { type: Number, default: 1150 },
+        duration: { type: Number, default: 1400 },
     };
 
     connect() {
         const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        try {
-            if (window.sessionStorage.getItem(STORAGE_KEY) === '1' || prefersReduced) {
-                this.element.remove();
-                return;
-            }
-            window.sessionStorage.setItem(STORAGE_KEY, '1');
-        } catch {
-            // Ignore storage restrictions and still dismiss cleanly
+        if (window.__ptSplashShown || prefersReduced) {
+            this.element.remove();
+            return;
         }
 
+        window.__ptSplashShown = true;
         this._timer = window.setTimeout(() => this.hide(), this.durationValue);
     }
 

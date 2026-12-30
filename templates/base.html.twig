@@ -18,8 +18,8 @@
     {% endblock %}
 </head>
 <body{% if showChrome %} data-controller="sidebar confirm"{% endif %}>
-    {# Branded Splash Screen (once per session) #}
-    <div id="pt-splash" class="pt-splash" data-controller="splash" data-turbo-temporary aria-hidden="true">
+    {# Branded Splash Screen (on app open / reload, skipped on Turbo in-app navigation) #}
+    <div id="pt-splash" class="pt-splash" data-controller="splash" data-splash-duration-value="1400" data-turbo-temporary aria-hidden="true">
         <div class="pt-splash-inner">
             <img src="{{ asset('images/prettech-logo.jpg') }}" alt="PrêtTech" class="pt-splash-logo">
             <p class="pt-splash-tagline">Gestion du prêt de matériel</p>
@@ -29,12 +29,10 @@
         </div>
     </div>
     <script>
-        try {
-            if (sessionStorage.getItem('pt_splash_seen') === '1') {
-                var s = document.getElementById('pt-splash');
-                if (s) s.remove();
-            }
-        } catch (e) {}
+        if (window.__ptSplashShown) {
+            var s = document.getElementById('pt-splash');
+            if (s) s.remove();
+        }
     </script>
 
     {% if showChrome %}
